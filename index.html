@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>英文單字學習本</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+    background: #f0f4ff;
+    color: #1f2328;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  header {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    text-align: center;
+    padding: 24px 16px 20px;
+  }
+  header h1 { font-size: 1.8rem; letter-spacing: 2px; }
+  header p  { margin-top: 6px; font-size: .95rem; opacity: .85; }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .toolbar .spacer { flex: 1; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 16px;
+    border: 2px solid #e5e7eb;
+    border-radius: 999px;
+    background: #fff;
+    font-size: .88rem;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn:hover           { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+  .btn.primary         { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .btn.primary:hover   { background: #1d4ed8; border-color: #1d4ed8; }
+  .btn.danger          { background: #ef4444; color: #fff; border-color: #ef4444; }
+  .btn.danger:hover    { background: #dc2626; border-color: #dc2626; }
+  .btn.mode-active     { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+
+  /* ── Main layout ── */
+  main { max-width: 900px; margin: 28px auto; padding: 0 16px 60px; }
+
+  /* ── OCR Upload card ── */
+  .upload-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid #e5e7eb;
+  }
+  .upload-card h2 { font-size: 1.1rem; margin-bottom: 14px; color: #374151; }
+  .drop-zone {
+    border: 2px dashed #c4b5fd;
+    border-radius: 10px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+    color: #6b7280;
+    font-size: .9rem;
+  }
+  .drop-zone:hover, .drop-zone.dragover { background: #f5f3ff; border-color: #7c3aed; }
+  .drop-zone input[type="file"] { display: none; }
+  .drop-zone .icon { font-size: 2.5rem; display: block; margin-bottom: 8px; }
+
+  #ocr-status {
+    margin-top: 12px;
+    font-size: .85rem;
+    color: #7c3aed;
+    min-height: 1.4em;
+  }
+  #ocr-preview {
+    margin-top: 12px;
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 8px;
+    display: none;
+    object-fit: contain;
+  }
+
+  /* ── Manual add ── */
+  .manual-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .manual-row input {
+    flex: 1;
+    min-width: 140px;
+    padding: 8px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .manual-row input:focus { border-color: #7c3aed; }
+
+  /* ── Word list ── */
+  #list-view { display: block; }
+  #flash-view { display: none; }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .word-count {
+    font-size: .78rem;
+    background: #ede9fe;
+    color: #6d28d9;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  #word-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .word-item {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 18px;
+    border: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: box-shadow .2s;
+  }
+  .word-item:hover { box-shadow: 0 2px 10px rgba(124,58,237,.1); }
+  .word-en {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #2563eb;
+    min-width: 140px;
+  }
+  .word-zh {
+    color: #374151;
+    flex: 1;
+    font-size: .95rem;
+  }
+  .word-zh.loading { color: #9ca3af; font-style: italic; }
+  .word-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.05rem;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: background .15s;
+    line-height: 1;
+  }
+  .icon-btn:hover { background: #f3f4f6; }
+
+  .empty-tip {
+    text-align: center;
+    padding: 40px 0;
+    color: #9ca3af;
+    font-size: .95rem;
+  }
+
+  /* ── Flashcard ── */
+  #flash-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .flash-counter {
+    font-size: .9rem;
+    color: #6b7280;
+  }
+  .flashcard-wrap {
+    width: 100%;
+    max-width: 480px;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+  .flashcard-inner {
+    width: 100%;
+    min-height: 220px;
+    position: relative;
+    transition: transform .55s cubic-bezier(.4,0,.2,1);
+    transform-style: preserve-3d;
+  }
+  .flashcard-inner.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    border-radius: 18px;
+    border: 2px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 32px 24px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .flashcard-face.back {
+    transform: rotateY(180deg);
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+  }
+  .flashcard-en {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #2563eb;
+    letter-spacing: 1px;
+  }
+  .flashcard-hint {
+    font-size: .82rem;
+    color: #9ca3af;
+  }
+  .flashcard-zh {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #6d28d9;
+  }
+  .flashcard-en-sm {
+    font-size: 1rem;
+    color: #6b7280;
+  }
+
+  .flash-controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1f2328;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: .88rem;
+    transition: transform .3s ease, opacity .3s ease;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  #toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  /* ── Hidden file input ── */
+  #csv-import-input { display: none; }
+
+  /* ── Progress bar on top ── */
+  #ocr-progress-bar-wrap {
+    height: 4px;
+    background: #e5e7eb;
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+    display: none;
+  }
+  #ocr-progress-bar {
+    height: 100%;
+    background: #7c3aed;
+    border-radius: 2px;
+    width: 0%;
+    transition: width .2s;
+  }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: .82rem;
+    color: #9ca3af;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 520px) {
+    .word-item { flex-wrap: wrap; }
+    .word-en   { min-width: unset; }
+    .flashcard-en { font-size: 1.8rem; }
+    .flashcard-zh { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📖 英文單字學習本</h1>
+  <p>拍照 OCR 辨識 · 中文翻譯 · 發音練習 · 單字卡複習</p>
+</header>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <button class="btn" id="mode-btn" onclick="toggleMode()">🃏 卡片複習模式</button>
+  <div class="spacer"></div>
+  <button class="btn" onclick="exportCSV()">⬇️ 匯出 CSV</button>
+  <label class="btn" style="cursor:pointer">
+    ⬆️ 匯入 CSV
+    <input type="file" id="csv-import-input" accept=".csv" onchange="importCSV(event)" />
+  </label>
+  <button class="btn danger" onclick="clearAll()">🗑 清空單字庫</button>
+</div>
+
+<main>
+
+  <!-- OCR Upload -->
+  <div class="upload-card" id="upload-section">
+    <h2>📷 新增單字</h2>
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <span class="icon">🖼️</span>
+      點擊或拖曳圖片到此，自動辨識英文單字
+      <input type="file" id="file-input" accept="image/*" onchange="handleImageFile(this.files[0])" />
+    </div>
+    <div id="ocr-progress-bar-wrap"><div id="ocr-progress-bar"></div></div>
+    <div id="ocr-status"></div>
+    <img id="ocr-preview" alt="預覽" />
+
+    <!-- Manual input -->
+    <div class="manual-row">
+      <input type="text" id="manual-en" placeholder="手動輸入英文單字" />
+      <input type="text" id="manual-zh" placeholder="中文（選填，留白自動翻譯）" />
+      <button class="btn primary" onclick="addManual()">＋ 加入</button>
+    </div>
+  </div>
+
+  <!-- ── List mode ── -->
+  <div id="list-view">
+    <div class="section-title">
+      📚 我的單字庫
+      <span class="word-count" id="word-count-badge">0</span>
+    </div>
+    <ul id="word-list">
+      <li class="empty-tip">單字庫是空的，請上傳圖片或手動新增！</li>
+    </ul>
+  </div>
+
+  <!-- ── Flashcard mode ── -->
+  <div id="flash-view">
+    <div class="flash-counter" id="flash-counter">0 / 0</div>
+
+    <div class="flashcard-wrap" onclick="flipCard()">
+      <div class="flashcard-inner" id="flashcard-inner">
+        <div class="flashcard-face front">
+          <div class="flashcard-en" id="fc-en">—</div>
+          <div class="flashcard-hint">點擊翻面查看翻譯</div>
+        </div>
+        <div class="flashcard-face back">
+          <div class="flashcard-zh" id="fc-zh">—</div>
+          <div class="flashcard-en-sm" id="fc-en-sm">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flash-controls">
+      <button class="btn" onclick="flashPrev()">⬅ 上一個</button>
+      <button class="btn primary" onclick="speakCurrent()">🔊 發音</button>
+      <button class="btn" onclick="flashNext()">下一個 ➡</button>
+    </div>
+    <div style="font-size:.82rem;color:#9ca3af">點擊卡片翻面 · 長按卡片自動播放發音</div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+<footer>英文單字學習本 &nbsp;|&nbsp; OCR by Tesseract.js · 翻譯 by MyMemory API</footer>
+
+<!-- Tesseract.js -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════
+   Storage helpers
+═══════════════════════════════════════════════ */
+const STORAGE_KEY = 'vocab_words_v2';
+
+function loadWords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveWords(words) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+}
+
+let words = loadWords();
+
+/* ═══════════════════════════════════════════════
+   Toast
+═══════════════════════════════════════════════ */
+let toastTimer = null;
+function toast(msg, duration = 2600) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+/* ═══════════════════════════════════════════════
+   Render word list
+═══════════════════════════════════════════════ */
+function renderList() {
+  const ul = document.getElementById('word-list');
+  document.getElementById('word-count-badge').textContent = words.length;
+
+  if (words.length === 0) {
+    ul.innerHTML = '<li class="empty-tip">單字庫是空的，請上傳圖片或手動新增！</li>';
+    return;
+  }
+
+  ul.innerHTML = words.map((w, i) => `
+    <li class="word-item">
+      <span class="word-en">${escHtml(w.en)}</span>
+      <span class="word-zh ${w.zh === '翻譯中…' ? 'loading' : ''}">${escHtml(w.zh || '—')}</span>
+      <div class="word-actions">
+        <button class="icon-btn" title="發音" onclick="speak('${escAttr(w.en)}')">🔊</button>
+        <button class="icon-btn" title="刪除" onclick="deleteWord(${i})">🗑</button>
+      </div>
+    </li>
+  `).join('');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return String(s).replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+
+/* ═══════════════════════════════════════════════
+   Delete / Clear
+═══════════════════════════════════════════════ */
+function deleteWord(idx) {
+  words.splice(idx, 1);
+  saveWords(words);
+  renderList();
+  renderFlash();
+  toast('已刪除單字');
+}
+function clearAll() {
+  if (!confirm('確定要清空所有單字嗎？')) return;
+  words = [];
+  saveWords(words);
+  renderList();
+  renderFlash();
+  toast('單字庫已清空');
+}
+
+/* ═══════════════════════════════════════════════
+   Translation (MyMemory API)
+═══════════════════════════════════════════════ */
+async function translate(en) {
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(en)}&langpair=en|zh-TW`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const t = data?.responseData?.translatedText;
+    if (t && t !== en) return t;
+  } catch {}
+  return '';
+}
+
+/* ═══════════════════════════════════════════════
+   Add word
+═══════════════════════════════════════════════ */
+async function addWord(en, zh) {
+  en = en.trim();
+  if (!en) return;
+  // de-dup
+  if (words.some(w => w.en.toLowerCase() === en.toLowerCase())) {
+    toast(`「${en}」已在單字庫中`);
+    return;
+  }
+  const entry = { en, zh: zh || '翻譯中…' };
+  words.push(entry);
+  saveWords(words);
+  renderList();
+  renderFlash();
+
+  if (!zh) {
+    const translated = await translate(en);
+    entry.zh = translated || '（無翻譯）';
+    saveWords(words);
+    renderList();
+    renderFlash();
+  }
+}
+
+function addManual() {
+  const en = document.getElementById('manual-en').value.trim();
+  const zh = document.getElementById('manual-zh').value.trim();
+  if (!en) { toast('請輸入英文單字'); return; }
+  addWord(en, zh);
+  document.getElementById('manual-en').value = '';
+  document.getElementById('manual-zh').value = '';
+  toast(`已加入「${en}」`);
+}
+
+// Allow pressing Enter in inputs
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('manual-en').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { document.getElementById('manual-zh').focus(); }
+  });
+  document.getElementById('manual-zh').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { addManual(); }
+  });
+  renderList();
+  renderFlash();
+});
+
+/* ═══════════════════════════════════════════════
+   Speech
+═══════════════════════════════════════════════ */
+function speak(text) {
+  if (!window.speechSynthesis) { toast('此瀏覽器不支援語音'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
+
+/* ═══════════════════════════════════════════════
+   OCR — Tesseract.js v5
+═══════════════════════════════════════════════ */
+function setStatus(msg) {
+  document.getElementById('ocr-status').textContent = msg;
+}
+function setProgress(pct) {
+  const wrap = document.getElementById('ocr-progress-bar-wrap');
+  const bar  = document.getElementById('ocr-progress-bar');
+  if (pct <= 0) { wrap.style.display = 'none'; bar.style.width = '0%'; return; }
+  wrap.style.display = 'block';
+  bar.style.width = Math.min(pct, 100) + '%';
+}
+
+async function runOCR(imageSource) {
+  setStatus('⏳ 辨識中，請稍候…');
+  setProgress(10);
+
+  try {
+    const worker = await Tesseract.createWorker('eng', 1, {
+      logger: m => {
+        if (m.status === 'recognizing text') {
+          setProgress(10 + m.progress * 80);
+        }
+      }
+    });
+
+    const { data: { text } } = await worker.recognize(imageSource);
+    await worker.terminate();
+    setProgress(100);
+
+    // Extract words: only ASCII alphabetic tokens
+    const rawWords = text.match(/[A-Za-z]{2,}/g) || [];
+    const unique = [...new Set(rawWords.map(w => w.toLowerCase()))];
+
+    if (unique.length === 0) {
+      setStatus('⚠️ 未偵測到英文單字，請換一張更清晰的圖片');
+      setProgress(0);
+      return;
+    }
+
+    setStatus(`✅ 偵測到 ${unique.length} 個單字，正在查詢翻譯…`);
+
+    for (const w of unique) {
+      await addWord(w, '');
+    }
+
+    setStatus(`🎉 已完成，共加入 ${unique.length} 個單字！`);
+    setProgress(0);
+
+  } catch (err) {
+    console.error(err);
+    setStatus('❌ OCR 失敗：' + (err.message || err));
+    setProgress(0);
+  }
+}
+
+function handleImageFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const src = e.target.result;
+    const preview = document.getElementById('ocr-preview');
+    preview.src = src;
+    preview.style.display = 'block';
+    runOCR(src);
+  };
+  reader.readAsDataURL(file);
+}
+
+/* drag-and-drop */
+function onDragOver(e)  { e.preventDefault(); document.getElementById('drop-zone').classList.add('dragover'); }
+function onDragLeave(e) { document.getElementById('drop-zone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (file && file.type.startsWith('image/')) handleImageFile(file);
+}
+
+/* ═══════════════════════════════════════════════
+   Flashcard mode
+═══════════════════════════════════════════════ */
+let flashIndex  = 0;
+let flashFlipped = false;
+let inFlashMode  = false;
+
+function toggleMode() {
+  inFlashMode = !inFlashMode;
+  const btn = document.getElementById('mode-btn');
+
+  if (inFlashMode) {
+    if (words.length === 0) {
+      inFlashMode = false;
+      toast('單字庫是空的，請先新增單字！');
+      return;
+    }
+    document.getElementById('list-view').style.display = 'none';
+    document.getElementById('upload-section').style.display = 'none';
+    document.getElementById('flash-view').style.display = 'flex';
+    btn.textContent = '📋 單字清單模式';
+    btn.classList.add('mode-active');
+    flashIndex = 0;
+    renderFlash();
+  } else {
+    document.getElementById('list-view').style.display = 'block';
+    document.getElementById('upload-section').style.display = 'block';
+    document.getElementById('flash-view').style.display = 'none';
+    btn.textContent = '🃏 卡片複習模式';
+    btn.classList.remove('mode-active');
+  }
+}
+
+function renderFlash() {
+  if (!inFlashMode) return;
+
+  const total = words.length;
+  if (total === 0) {
+    toggleMode(); // go back to list
+    return;
+  }
+  if (flashIndex >= total) flashIndex = total - 1;
+
+  const w = words[flashIndex];
+  document.getElementById('fc-en').textContent    = w.en;
+  document.getElementById('fc-zh').textContent    = w.zh || '—';
+  document.getElementById('fc-en-sm').textContent = w.en;
+  document.getElementById('flash-counter').textContent = `${flashIndex + 1} / ${total}`;
+
+  // always reset to front face
+  flashFlipped = false;
+  document.getElementById('flashcard-inner').classList.remove('flipped');
+}
+
+function flipCard() {
+  flashFlipped = !flashFlipped;
+  document.getElementById('flashcard-inner').classList.toggle('flipped', flashFlipped);
+}
+
+function flashNext() {
+  if (words.length === 0) return;
+  flashIndex = (flashIndex + 1) % words.length;
+  renderFlash();
+}
+function flashPrev() {
+  if (words.length === 0) return;
+  flashIndex = (flashIndex - 1 + words.length) % words.length;
+  renderFlash();
+}
+function speakCurrent() {
+  if (words.length > 0) speak(words[flashIndex].en);
+}
+
+/* ═══════════════════════════════════════════════
+   CSV Export
+═══════════════════════════════════════════════ */
+function exportCSV() {
+  if (words.length === 0) { toast('單字庫是空的，無法匯出'); return; }
+
+  const BOM    = '\uFEFF';
+  const header = 'English,Chinese\r\n';
+  const rows   = words.map(w =>
+    `"${w.en.replace(/"/g, '""')}","${(w.zh || '').replace(/"/g, '""')}"`
+  ).join('\r\n');
+
+  const blob = new Blob([BOM + header + rows], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `vocabulary_${datestamp()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast(`已匯出 ${words.length} 個單字`);
+}
+
+function datestamp() {
+  const d = new Date();
+  return `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}`;
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+/* ═══════════════════════════════════════════════
+   CSV Import
+═══════════════════════════════════════════════ */
+function importCSV(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.target.value = ''; // allow re-import of same file
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    let text = ev.target.result;
+    // Remove BOM if present
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    // Skip header row if it looks like "English,Chinese"
+    const startIdx = /^["']?english["']?/i.test(lines[0]) ? 1 : 0;
+
+    let imported = 0;
+    let skipped  = 0;
+    const toAdd  = [];
+
+    for (let i = startIdx; i < lines.length; i++) {
+      const [en, zh] = parseCSVRow(lines[i]);
+      const word = en.trim();
+      if (!word) continue;
+      if (words.some(w => w.en.toLowerCase() === word.toLowerCase())) {
+        skipped++;
+        continue;
+      }
+      toAdd.push({ en: word, zh: zh.trim() || '翻譯中…' });
+      imported++;
+    }
+
+    words.push(...toAdd);
+    saveWords(words);
+    renderList();
+    if (inFlashMode) renderFlash();
+    toast(`匯入完成：新增 ${imported} 筆，略過重複 ${skipped} 筆`);
+
+    // fetch missing translations
+    toAdd.filter(w => w.zh === '翻譯中…').forEach(async w => {
+      const t = await translate(w.en);
+      w.zh = t || '（無翻譯）';
+      saveWords(words);
+      renderList();
+      if (inFlashMode) renderFlash();
+    });
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// Minimal CSV row parser: handles "..." quoting
+function parseCSVRow(line) {
+  const result = [];
+  let cur = '';
+  let inQ  = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') { inQ = false; }
+      else { cur += ch; }
+    } else {
+      if (ch === '"') { inQ = true; }
+      else if (ch === ',') { result.push(cur); cur = ''; }
+      else { cur += ch; }
+    }
+  }
+  result.push(cur);
+  // ensure at least 2 elements
+  while (result.length < 2) result.push('');
+  return result;
+}
+</script>
+</body>
+</html>
